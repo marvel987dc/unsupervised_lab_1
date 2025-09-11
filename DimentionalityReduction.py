@@ -76,3 +76,25 @@ X_reconstructed = ipca.inverse_transform(X_reduced)
 print("Original dataset shape:", X_scaled.shape)
 print("Reduced dataset shape:", X_reduced.shape)
 print("Reconstructed dataset shape:", X_reconstructed.shape)
+
+# Display original and reconstructed images side by side
+def display_original_and_reconstructed(original, reconstructed, n_samples=10):
+    plt.figure(figsize=(15, 5))
+    for i in range(n_samples):
+        # Original image
+        plt.subplot(2, n_samples, i + 1)
+        plt.imshow(original[i].reshape(28, 28), cmap='gray')
+        plt.title("Original")
+        plt.axis('off')
+
+        # Reconstructed image
+        plt.subplot(2, n_samples, i + 1 + n_samples)
+        plt.imshow(reconstructed[i].reshape(28, 28), cmap='gray')
+        plt.title("Reconstructed")
+        plt.axis('off')
+
+    plt.tight_layout()
+    plt.show()
+
+# Call the function to display images
+display_original_and_reconstructed(X_scaled, X_reconstructed)
