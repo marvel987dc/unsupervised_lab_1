@@ -2,12 +2,21 @@ import matplotlib.pyplot as plt
 from PIL.ImImagePlugin import number
 from datashader.bundling import batches
 from holoviews.ipython.display_hooks import grid_display
-from sklearn.decomposition import PCA
+from ipykernel.kernelbase import Kernel
+from joblib.testing import param
+from sklearn.decomposition import PCA, KernelPCA
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import IncrementalPCA
+from sklearn.datasets import make_swiss_roll
+from sklearn.pipeline import Pipeline
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
 import numpy as np
 from sklearn.datasets import fetch_openml
 import warnings
+
+from statsmodels.sandbox.panel.sandwich_covariance_generic import kernel
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
@@ -98,3 +107,80 @@ def display_original_and_reconstructed(original, reconstructed, n_samples=10):
 
 # Call the function to display images
 display_original_and_reconstructed(X_scaled, X_reconstructed)
+
+
+#Question #2
+
+#Swiss roll dataset
+n_samples = 1000
+noise = 0.2
+
+# Unpack dataset properly
+X, t = make_swiss_roll(n_samples, noise=noise, random_state=42)
+
+# 3D scatter plot
+fig = plt.figure(figsize=(10, 7))
+ax = fig.add_subplot(111, projection='3d')
+ax.scatter(X[:, 0], X[:, 1], X[:, 2], c=t, cmap='Spectral')
+ax.set_title('3D Swiss Roll Dataset')
+plt.show()
+
+# KernelPCA with linear, rbf and sigmoid to reduce to 2D
+kpca_linear = KernelPCA(n_components=2, kernel='linear')
+X_kpca_linear = kpca_linear.fit_transform(X)
+
+kpca_rbf = KernelPCA(n_components=2, kernel='rbf', gamma=0.002)
+X_kpca_rbf = kpca_rbf.fit_transform(X)
+
+kpca_sigmoid = KernelPCA(n_components=2, kernel='sigmoid', gamma=0.002, coef0=1)
+X_kpca_sigmoid = kpca_sigmoid.fit_transform(X)
+
+#2d scatter plots for each kernel
+
+def plot_2d_scatter(X_transformed, title):
+    plt.figure(figsize=(10, 7))
+    scatter = plt.scatter(X_transformed[:, 0], X_transformed[:, 1], c=t, cmap='Spectral', alpha=0.6)
+    plt.colorbar(scatter)
+    plt.title(title)
+    plt.xlabel('Component 1')
+    plt.ylabel('Component 2')
+    plt.show()
+# Plot for linear kernel
+plot_2d_scatter(X_kpca_linear, '2D Projection using KernelPCA (Linear Kernel)')
+# Plot for rbf kernel
+plot_2d_scatter(X_kpca_rbf, '2D Projection using KernelPCA (RBF Kernel)')
+# Plot for sigmoid kernel
+plot_2d_scatter(X_kpca_sigmoid, '2D Projection using KernelPCA (Sigmoid Kernel)')
+
+# Split the dataset into training and testing sets
+# Apply KernelPCA with RBF kernel
+
+X, t = make_swiss_roll(n_samples, noise=noise, random_state=42)
+
+y = t > 6.9
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+clf = Pipeline([
+    ('kpca', KernelPCA(n_components=2, kernel='rbf', gamma=0.002)),
+    ('log_reg', LogisticRegression()),
+])
+
+param_grid = {
+    'kpca__gamma': [0.001, 0.01, 0.1, 1, 10],
+    'log_reg__C': [0.1, 1, 10, 100]
+}
+
+grid = GridSearchCV(clf, param_grid, cv=5)
+#print best params
+grid.fit(X_train, y_train)
+
+print("Best Parameters: ", clf.best_params_)
+
+
+
+
+
+
+
+
