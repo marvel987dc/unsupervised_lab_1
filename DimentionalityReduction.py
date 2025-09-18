@@ -16,6 +16,7 @@ import numpy as np
 from sklearn.datasets import fetch_openml
 import warnings
 
+from sqlalchemy.dialects.mssql.information_schema import columns
 from statsmodels.sandbox.panel.sandwich_covariance_generic import kernel
 
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -175,9 +176,12 @@ grid = GridSearchCV(clf, param_grid, cv=5)
 #print best params
 grid.fit(X_train, y_train)
 
-print("Best Parameters: ", clf.best_params_)
+#Plot the reduced dataset with best kernel from GridSearchCV
+#best parameters:
+print("Best parameters found: ", grid.best_params_)
 
-
+X_kpca_best = grid.best_estimator_.named_steps['kpca'].transform(X)
+plot_2d_scatter(X_kpca_best, '2D Projection using Best KernelPCA from GridSearchCV')
 
 
 
